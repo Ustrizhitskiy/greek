@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { parseDictionary, lessonsOf } from './csv.js';
+import { buildQueue, review, shuffle } from './srs.js';
+import {
+  loadSettings, saveSettings, loadProgress, saveProgress, loadImportedDict, saveImportedDict,
+} from './storage.js';
+import Home from './Home.jsx';
+import Study from './Study.jsx';
+import ArticleQuiz from './ArticleQuiz.jsx';
+import Menu from './Menu.jsx';
+
+export default function App() {
+  const [allWords, setAllWords] = useState(null);
+  const [dictMeta, setDictMeta] = useState({ imported: false, name: '' });
+  const [error, setError] = useState('');
+  const [settings, setSettings] = useState(loadSettings);
+  const [progress, setProgress] = useState(loadProgress);
+  const [screen, setScreen] = useState({ name: 'home' });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [toast, setToast] = useState('');
+
+  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2500); };
+
+  // Загрузка словаря: импортированный файл, иначе встроенный dictionary.csv
+  const loadDict = useCallback(async () => {
+    const imported = loadImportedDict();
+    try {
+      if (imported) {
+        setAllWords(parseDictionary(imported.text));
+        setDictMeta({ imported: true, name: imported.name });
+        return;
+      }
+      const res = await fetch('./dictionary.csv', { cache: 'no-cache' });
+      setAllWords(parseDictionary(await res.text()));
+      setDictMeta({ imported: false, name: '' });
+    } catch (e) {
+      setError(`Не удалось загрузить словарь: ${e.message}`);
+      setAllWords([]);
+    }
+  }, []);
+
+  useEffect(() => { loadDict(); }, [loadDict]);
+
+  const update = useCallback((patch) => {
+    setSettings((s) => { const n = { ...s, ...patch }; saveSettings(n); return n; });
+  }, []);
+
+  const lessons = useMemo(() => (allWords ? lessonsOf(allWords) : []), [allWords]);
+
+  // Если выбранного урока больше нет в словаре — показываем все
+  const selectedLessons = settings.lessons?.filter((l) => lessons.includes(l));
+  const words = useMemo(() => {
+    if (!allWords) return [];
+    if (!selectedLessons?.length) return allWords;
+    return allWords.filter((w) => selectedLessons.includes(w.lesson));
+  }, [allWords, selectedLessons?.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const byId = useMemo(() => Object.fromEntries((allWords ?? []).map((w) => [w.id, w])), [allWords]);
+  const dueQueue = useMemo(() => buildQueue(words, progress), [words, progress, screen.name]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onGrade = useCallback((id, grade) => {
+    setProgress((p) => { const n = { ...p, [id]: review(p[id], grade) }; saveProgress(n); return n; });
+  }, []);
+
+  const startStudy = () => {
+    if (dueQueue.length) setScreen({ name: 'study', queue: dueQueue, practice: false });
+    else setScreen({ name: 'study', queue: shuffle(words).map((w) => w.id), practice: true });
+  };
+
+  const handleImport = (text, name) => {
+    try {
+      const parsed = parseDictionary(text);
+      saveImportedDict({ text, name, importedAt: Date.now() });
+      setAllWords(parsed);
+      setDictMeta({ imported: true, name });
+      setMenuOpen(false);
+      showToast(`Загружено слов: ${parsed.length}`);
+    } catch (e) {
+      showToast(`Ошибка: ${e.message}`);
+    }
+  };
+
+  const resetDict = async () => {
+    saveImportedDict(null);
+    await loadDict();
+    setMenuOpen(false);
+    showToast('Встроенный словарь');
+  };
+
+  const resetProgress = () => {
+    setProgress({}); saveProgress({});
+    setMenuOpen(false);
+    showToast('Прогресс сброшен');
+  };
+
+  if (!allWords) return <div className="screen loading">Λέξεις…</div>;
+
+  const goHome = () => setScreen({ name: 'home' });
+
+  return (
+    <>
+      {screen.name === 'home' && (
+        <Home
+          words={words}
+          lessons={lessons}
+          settings={{ ...settings, lessons: selectedLessons?.length ? selectedLessons : null }}
+          update={update}
+          progress={progress}
+          dueCount={dueQueue.length}
+          onStart={startStudy}
+          onQuiz={() => setScreen({ name: 'quiz' })}
+          onMenu={() => setMenuOpen(true)}
+        />
+      )}
+      {screen.name === 'study' && (
+        <Study
+          initialQueue={screen.queue}
+          byId={byId}
+          settings={settings}
+          update={update}
+          practice={screen.practice}
+          onGrade={onGrade}
+          onExit={goHome}
+        />
+      )}
+      {screen.name === 'quiz' && <ArticleQuiz words={words} onExit={goHome} />}
+      {menuOpen && (
+        <Menu
+          dictInfo={{ ...dictMeta, count: allWords.length }}
+          onImport={handleImport}
+          onResetDict={resetDict}
+          onResetProgress={resetProgress}
+          onClose={() => setMenuOpen(false)}
+        />
+      )}
+      {error && <div className="toast">{error}</div>}
+      {toast && <div className="toast">{toast}</div>}
+    </>
+  );
+}
