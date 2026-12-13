@@ -3,6 +3,7 @@ import { parseDictionary, lessonsOf } from './csv.js';
 import { buildQueue, review, shuffle } from './srs.js';
 import {
   loadSettings, saveSettings, loadProgress, saveProgress, loadImportedDict, saveImportedDict,
+  requestPersistentStorage, makeBackup, parseBackup, applyBackup,
 } from './storage.js';
 import Home from './Home.jsx';
 import Study from './Study.jsx';
@@ -18,6 +19,9 @@ export default function App() {
   const [screen, setScreen] = useState({ name: 'home' });
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
+  const [persistent, setPersistent] = useState(false);
+
+  useEffect(() => { requestPersistentStorage().then(setPersistent); }, []);
 
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(''), 2500); };
 
@@ -87,6 +91,36 @@ export default function App() {
     showToast('Встроенный словарь');
   };
 
+  const exportProgress = () => {
+    const json = JSON.stringify(makeBackup(), null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lexeis-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Файл сохранён в «Загрузки»');
+  };
+
+  const importProgress = async (text) => {
+    try {
+      const data = parseBackup(text);
+      const count = Object.keys(data.progress).length;
+      if (!window.confirm(`Заменить текущий прогресс копией от ${data.exportedAt?.slice(0, 10) ?? '?'} (${count} слов)?`)) return;
+      applyBackup(data);
+      setProgress(loadProgress());
+      setSettings(loadSettings());
+      await loadDict();
+      setMenuOpen(false);
+      showToast('Прогресс восстановлен');
+    } catch (e) {
+      showToast(`Ошибка: ${e.message}`);
+    }
+  };
+
   const resetProgress = () => {
     setProgress({}); saveProgress({});
     setMenuOpen(false);
@@ -127,6 +161,10 @@ export default function App() {
       {menuOpen && (
         <Menu
           dictInfo={{ ...dictMeta, count: allWords.length }}
+          progressCount={Object.keys(progress).length}
+          persistent={persistent}
+          onExportProgress={exportProgress}
+          onImportProgress={importProgress}
           onImport={handleImport}
           onResetDict={resetDict}
           onResetProgress={resetProgress}
