@@ -146,3 +146,5 @@ button:disabled { opacity: .5; cursor: default; }
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes up { from { transform: translateY(100%); } }
+.sheet-row { display: flex; gap: 8px; }
+.sheet-row .sheet-btn { flex: 1; text-align: center; padding-left: 8px; padding-right: 8px; }
