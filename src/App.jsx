@@ -61,6 +61,11 @@ export default function App() {
 
   // Темы считаются только по выбранным урокам; выбранные темы, которых там нет, отбрасываются
   const topics = useMemo(() => topicsOf(lessonWords), [lessonWords]);
+  const topicCounts = useMemo(() => {
+    const c = {};
+    for (const w of lessonWords) if (w.topic) c[w.topic] = (c[w.topic] ?? 0) + 1;
+    return c;
+  }, [lessonWords]);
   const selectedTopics = settings.topics?.filter((t) => topics.includes(t));
   const words = useMemo(() => {
     if (!selectedTopics?.length) return lessonWords;
@@ -146,6 +151,7 @@ export default function App() {
           words={words}
           lessons={lessons}
           topics={topics}
+          topicCounts={topicCounts}
           settings={{
             ...settings,
             lessons: selectedLessons?.length ? selectedLessons : null,
