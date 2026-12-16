@@ -48,6 +48,7 @@ export function parseDictionary(text) {
     words.push({
       id,
       lesson: get(r, 'lesson') || '—',
+      topic: get(r, 'topic'),
       article,
       word,
       pluralArticle: get(r, 'plural_article'),
@@ -66,4 +67,9 @@ export function lessonsOf(words) {
     if (!isNaN(na) && !isNaN(nb)) return na - nb;
     return String(a).localeCompare(String(b));
   });
+}
+
+// Темы в порядке первого появления в словаре (как в учебнике). Пустая тема не считается.
+export function topicsOf(words) {
+  return [...new Set(words.map((w) => w.topic).filter(Boolean))];
 }

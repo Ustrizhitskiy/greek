@@ -12,17 +12,18 @@ function Toggle({ on, onChange, title, example }) {
   );
 }
 
-export default function Home({ words, lessons, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
-  const selected = settings.lessons; // null = все
-  const isAll = selected == null;
+export default function Home({ words, lessons, topics, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
   const learned = words.filter((w) => (progress[w.id]?.box ?? 0) >= LEARNED_BOX).length;
 
-  const toggleLesson = (l) => {
-    if (isAll) return update({ lessons: [l] });
-    const next = selected.includes(l) ? selected.filter((x) => x !== l) : [...selected, l];
-    if (next.length === 0 || next.length === lessons.length) return update({ lessons: null });
-    update({ lessons: next });
+  // Мультивыбор: null = «Все»; снятие последнего или выбор всех возвращает «Все»
+  // extra — что ещё поменять вместе с выбором (при смене уроков сбрасываем темы)
+  const toggle = (key, all, value, extra = {}) => {
+    const selected = settings[key];
+    if (selected == null) return update({ [key]: [value], ...extra });
+    const next = selected.includes(value) ? selected.filter((x) => x !== value) : [...selected, value];
+    update({ [key]: next.length === 0 || next.length === all.length ? null : next, ...extra });
   };
+  const isOn = (key, value) => settings[key] != null && settings[key].includes(value);
 
   const sample = words[0] ?? { article: 'το', word: 'βαπόρι', pluralArticle: 'τα', plural: 'βαπόρια' };
 
@@ -47,13 +48,27 @@ export default function Home({ words, lessons, settings, update, progress, dueCo
           <div className="ph">Уроки</div>
           <div className="chips">
             {lessons.map((l) => (
-              <button key={l} className={`chip ${!isAll && selected.includes(l) ? 'on' : ''}`} onClick={() => toggleLesson(l)}>
+              <button key={l} className={`chip ${isOn('lessons', l) ? 'on' : ''}`} onClick={() => toggle('lessons', lessons, l, { topics: null })}>
                 Урок {l}
               </button>
             ))}
-            <button className={`chip ${isAll ? 'on' : ''}`} onClick={() => update({ lessons: null })}>Все</button>
+            <button className={`chip ${settings.lessons == null ? 'on' : ''}`} onClick={() => update({ lessons: null, topics: null })}>Все</button>
           </div>
         </section>
+
+        {topics.length > 0 && (
+          <section className="panel">
+            <div className="ph">Темы</div>
+            <div className="chips">
+              {topics.map((t) => (
+                <button key={t} className={`chip small ${isOn('topics', t) ? 'on' : ''}`} onClick={() => toggle('topics', topics, t)}>
+                  {t}
+                </button>
+              ))}
+              <button className={`chip small ${settings.topics == null ? 'on' : ''}`} onClick={() => update({ topics: null })}>Все</button>
+            </div>
+          </section>
+        )}
 
         <section className="panel">
           <div className="ph">Направление</div>

@@ -49,6 +49,7 @@ export default function ArticleQuiz({ words, onExit }) {
         <div className="card quiz-card">
           <div className="tag">Какой артикль?</div>
           <div className="lesson">Урок {w.lesson}</div>
+            {w.topic && <div className="topic">{w.topic}</div>}
           {picked ? (
             <GreekWord w={w} showArticle showPlural />
           ) : (

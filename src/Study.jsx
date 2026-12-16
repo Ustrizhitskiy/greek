@@ -84,12 +84,14 @@ export default function Study({ initialQueue, byId, settings, update, practice, 
           <div className="card face front">
             <div className="tag">{grGr ? 'ΕΛΛΗΝΙΚΑ' : 'ПО-РУССКИ'}</div>
             <div className="lesson">Урок {w.lesson}</div>
+            {w.topic && <div className="topic">{w.topic}</div>}
             {grGr ? greek(false) : russian(false)}
             <div className="hint">нажмите, чтобы перевернуть</div>
           </div>
           <div className="card face back">
             <div className="tag">{grGr ? 'ПЕРЕВОД' : 'ΕΛΛΗΝΙΚΑ'}</div>
             <div className="lesson">Урок {w.lesson}</div>
+            {w.topic && <div className="topic">{w.topic}</div>}
             {grGr ? greek(true) : russian(true)}
             <div className="divider" />
             {grGr ? russian(false) : greek(false)}
