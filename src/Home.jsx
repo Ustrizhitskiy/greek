@@ -12,7 +12,7 @@ function Toggle({ on, onChange, title, example }) {
   );
 }
 
-export default function Home({ words, lessons, topics, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
+export default function Home({ words, lessons, topics, topicCounts, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
   const learned = words.filter((w) => (progress[w.id]?.box ?? 0) >= LEARNED_BOX).length;
 
   // Мультивыбор: null = «Все»; снятие последнего или выбор всех возвращает «Все»
@@ -63,9 +63,13 @@ export default function Home({ words, lessons, topics, settings, update, progres
               {topics.map((t) => (
                 <button key={t} className={`chip small ${isOn('topics', t) ? 'on' : ''}`} onClick={() => toggle('topics', topics, t)}>
                   {t}
+                  <span className="count">{topicCounts[t]}</span>
                 </button>
               ))}
-              <button className={`chip small ${settings.topics == null ? 'on' : ''}`} onClick={() => update({ topics: null })}>Все</button>
+              <button className={`chip small ${settings.topics == null ? 'on' : ''}`} onClick={() => update({ topics: null })}>
+                Все
+                <span className="count">{Object.values(topicCounts).reduce((a, b) => a + b, 0)}</span>
+              </button>
             </div>
           </section>
         )}
