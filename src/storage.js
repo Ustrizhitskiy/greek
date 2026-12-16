@@ -7,6 +7,7 @@ const KEYS = {
 
 export const DEFAULT_SETTINGS = {
   lessons: null, // null = все уроки
+  topics: null, // null = все темы выбранных уроков
   direction: 'gr-ru', // 'gr-ru' | 'ru-gr'
   showArticle: true,
   showPlural: false,

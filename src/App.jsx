@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { parseDictionary, lessonsOf } from './csv.js';
+import { parseDictionary, lessonsOf, topicsOf } from './csv.js';
 import { buildQueue, review, shuffle } from './srs.js';
 import {
   loadSettings, saveSettings, loadProgress, saveProgress, loadImportedDict, saveImportedDict,
@@ -53,11 +53,19 @@ export default function App() {
 
   // Если выбранного урока больше нет в словаре — показываем все
   const selectedLessons = settings.lessons?.filter((l) => lessons.includes(l));
-  const words = useMemo(() => {
+  const lessonWords = useMemo(() => {
     if (!allWords) return [];
     if (!selectedLessons?.length) return allWords;
     return allWords.filter((w) => selectedLessons.includes(w.lesson));
   }, [allWords, selectedLessons?.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Темы считаются только по выбранным урокам; выбранные темы, которых там нет, отбрасываются
+  const topics = useMemo(() => topicsOf(lessonWords), [lessonWords]);
+  const selectedTopics = settings.topics?.filter((t) => topics.includes(t));
+  const words = useMemo(() => {
+    if (!selectedTopics?.length) return lessonWords;
+    return lessonWords.filter((w) => selectedTopics.includes(w.topic));
+  }, [lessonWords, selectedTopics?.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const byId = useMemo(() => Object.fromEntries((allWords ?? []).map((w) => [w.id, w])), [allWords]);
   const dueQueue = useMemo(() => buildQueue(words, progress), [words, progress, screen.name]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -137,7 +145,12 @@ export default function App() {
         <Home
           words={words}
           lessons={lessons}
-          settings={{ ...settings, lessons: selectedLessons?.length ? selectedLessons : null }}
+          topics={topics}
+          settings={{
+            ...settings,
+            lessons: selectedLessons?.length ? selectedLessons : null,
+            topics: selectedTopics?.length ? selectedTopics : null,
+          }}
           update={update}
           progress={progress}
           dueCount={dueQueue.length}
