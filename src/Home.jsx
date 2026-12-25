@@ -12,7 +12,7 @@ function Toggle({ on, onChange, title, example }) {
   );
 }
 
-export default function Home({ words, lessons, topics, topicCounts, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
+export default function Home({ words, lessons, topics, topicCounts, topicTotal, posList, posCounts, sample: sampleWord, articleCount, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
   const learned = words.filter((w) => (progress[w.id]?.box ?? 0) >= LEARNED_BOX).length;
 
   // Мультивыбор: null = «Все»; снятие последнего или выбор всех возвращает «Все»
@@ -25,7 +25,8 @@ export default function Home({ words, lessons, topics, topicCounts, settings, up
   };
   const isOn = (key, value) => settings[key] != null && settings[key].includes(value);
 
-  const sample = words[0] ?? { article: 'το', word: 'βαπόρι', pluralArticle: 'τα', plural: 'βαπόρια' };
+  const sample = sampleWord ?? { article: 'το', word: 'βαπόρι', pluralArticle: 'τα', plural: 'βαπόρια' };
+  const sum = (counts) => Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
     <div className="screen">
@@ -56,6 +57,24 @@ export default function Home({ words, lessons, topics, topicCounts, settings, up
           </div>
         </section>
 
+        {posList.length > 1 && (
+          <section className="panel">
+            <div className="ph">Части речи</div>
+            <div className="chips">
+              {posList.map((p) => (
+                <button key={p.id} className={`chip small ${isOn('pos', p.id) ? 'on' : ''}`} onClick={() => toggle('pos', posList, p.id, { topics: null })}>
+                  {p.label}
+                  <span className="count">{posCounts[p.id]}</span>
+                </button>
+              ))}
+              <button className={`chip small ${settings.pos == null ? 'on' : ''}`} onClick={() => update({ pos: null, topics: null })}>
+                Все
+                <span className="count">{sum(posCounts)}</span>
+              </button>
+            </div>
+          </section>
+        )}
+
         {topics.length > 0 && (
           <section className="panel">
             <div className="ph">Темы</div>
@@ -68,7 +87,7 @@ export default function Home({ words, lessons, topics, topicCounts, settings, up
               ))}
               <button className={`chip small ${settings.topics == null ? 'on' : ''}`} onClick={() => update({ topics: null })}>
                 Все
-                <span className="count">{Object.values(topicCounts).reduce((a, b) => a + b, 0)}</span>
+                <span className="count">{topicTotal}</span>
               </button>
             </div>
           </section>
@@ -103,7 +122,7 @@ export default function Home({ words, lessons, topics, topicCounts, settings, up
           <button className="btn" onClick={() => onStart(false)} disabled={!words.length}>
             {dueCount > 0 ? `Начать повторение · ${dueCount}` : 'Повторить всё ещё раз'}
           </button>
-          <button className="btn secondary" onClick={onQuiz} disabled={!words.length}>
+          <button className="btn secondary" onClick={onQuiz} disabled={!articleCount}>
             Тренировка артиклей
           </button>
         </div>

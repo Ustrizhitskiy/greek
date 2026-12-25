@@ -42,17 +42,24 @@ export function parseDictionary(text) {
     const word = get(r, 'word');
     if (!word) continue;
     const article = get(r, 'article');
-    const id = `${article}|${word}`;
+    // Старые CSV без колонки pos — там были только существительные
+    const pos = (get(r, 'pos') || 'noun').toLowerCase();
+    // id существительных не меняется («артикль|слово») — так сохраняется старый прогресс
+    const id = pos === 'noun' ? `${article}|${word}` : `${pos}|${word}`;
     if (seen.has(id)) continue;
     seen.add(id);
     words.push({
       id,
       lesson: get(r, 'lesson') || '—',
       topic: get(r, 'topic'),
+      pos,
       article,
       word,
       pluralArticle: get(r, 'plural_article'),
       plural: get(r, 'plural'),
+      forms: get(r, 'forms').split(';').map((f) => f.trim()).filter(Boolean), // прилагательные: ж. р., ср. р.
+      verbType: get(r, 'verb_type'), // глаголы: A / B1 / B2 / irr
+      aorist: get(r, 'aorist'),
       ru: get(r, 'ru'),
     });
   }
@@ -73,3 +80,21 @@ export function lessonsOf(words) {
 export function topicsOf(words) {
   return [...new Set(words.map((w) => w.topic).filter(Boolean))];
 }
+
+// Части речи в фиксированном порядке
+export const POS = [
+  { id: 'noun', label: 'Существительные', short: 'сущ.' },
+  { id: 'verb', label: 'Глаголы', short: 'глагол' },
+  { id: 'adj', label: 'Прилагательные', short: 'прил.' },
+  { id: 'adv', label: 'Наречия', short: 'нареч.' },
+];
+
+export function posOf(words) {
+  const present = new Set(words.map((w) => w.pos));
+  const known = POS.filter((p) => present.has(p.id));
+  // неизвестные значения pos тоже показываем, чтобы слова не терялись
+  const extra = [...present].filter((id) => !POS.some((p) => p.id === id)).map((id) => ({ id, label: id, short: id }));
+  return [...known, ...extra];
+}
+
+export const VERB_TYPE_LABEL = { A: 'спряжение A', B1: 'спряжение B1', B2: 'спряжение B2', irr: 'неправильный' };
