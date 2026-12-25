@@ -6,7 +6,7 @@ const ARTICLES = ['ο', 'η', 'το'];
 const LABEL = { 'ο': 'мужской', 'η': 'женский', 'το': 'средний' };
 
 export default function ArticleQuiz({ words, onExit }) {
-  const pool = useMemo(() => shuffle(words.filter((w) => ARTICLES.includes(w.article))), [words]);
+  const pool = useMemo(() => shuffle(words.filter((w) => w.pos === 'noun' && ARTICLES.includes(w.article))), [words]);
   const [pos, setPos] = useState(0);
   const [picked, setPicked] = useState(null);
   const [score, setScore] = useState(0);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { parseDictionary, lessonsOf, topicsOf } from './csv.js';
+import { parseDictionary, lessonsOf, topicsOf, posOf } from './csv.js';
 import { buildQueue, review, shuffle } from './srs.js';
 import {
   loadSettings, saveSettings, loadProgress, saveProgress, loadImportedDict, saveImportedDict,
@@ -9,6 +9,15 @@ import Home from './Home.jsx';
 import Study from './Study.jsx';
 import ArticleQuiz from './ArticleQuiz.jsx';
 import Menu from './Menu.jsx';
+
+function countBy(items, key) {
+  const c = {};
+  for (const it of items) {
+    const k = key(it);
+    if (k) c[k] = (c[k] ?? 0) + 1;
+  }
+  return c;
+}
 
 export default function App() {
   const [allWords, setAllWords] = useState(null);
@@ -59,18 +68,30 @@ export default function App() {
     return allWords.filter((w) => selectedLessons.includes(w.lesson));
   }, [allWords, selectedLessons?.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Темы считаются только по выбранным урокам; выбранные темы, которых там нет, отбрасываются
-  const topics = useMemo(() => topicsOf(lessonWords), [lessonWords]);
-  const topicCounts = useMemo(() => {
-    const c = {};
-    for (const w of lessonWords) if (w.topic) c[w.topic] = (c[w.topic] ?? 0) + 1;
-    return c;
-  }, [lessonWords]);
+  // Части речи — по выбранным урокам
+  const posList = useMemo(() => posOf(lessonWords), [lessonWords]);
+  const posCounts = useMemo(() => countBy(lessonWords, (w) => w.pos), [lessonWords]);
+  const selectedPos = settings.pos?.filter((p) => posList.some((x) => x.id === p));
+  const posWords = useMemo(() => {
+    if (!selectedPos?.length) return lessonWords;
+    return lessonWords.filter((w) => selectedPos.includes(w.pos));
+  }, [lessonWords, selectedPos?.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Темы — по выбранным урокам и частям речи; выбранные темы, которых там нет, отбрасываются
+  const topics = useMemo(() => topicsOf(posWords), [posWords]);
+  const topicCounts = useMemo(() => countBy(posWords, (w) => w.topic), [posWords]);
   const selectedTopics = settings.topics?.filter((t) => topics.includes(t));
   const words = useMemo(() => {
-    if (!selectedTopics?.length) return lessonWords;
-    return lessonWords.filter((w) => selectedTopics.includes(w.topic));
-  }, [lessonWords, selectedTopics?.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!selectedTopics?.length) return posWords;
+    return posWords.filter((w) => selectedTopics.includes(w.topic));
+  }, [posWords, selectedTopics?.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Пример для переключателей на главной — первое существительное с мн. ч.
+  const sample = useMemo(
+    () => (allWords ?? []).find((w) => w.pos === 'noun' && w.article && w.plural && w.plural !== w.word),
+    [allWords],
+  );
+  const articleCount = words.filter((w) => w.pos === 'noun' && ['ο', 'η', 'το'].includes(w.article)).length;
 
   const byId = useMemo(() => Object.fromEntries((allWords ?? []).map((w) => [w.id, w])), [allWords]);
   const dueQueue = useMemo(() => buildQueue(words, progress), [words, progress, screen.name]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -152,10 +173,15 @@ export default function App() {
           lessons={lessons}
           topics={topics}
           topicCounts={topicCounts}
+          posList={posList}
+          posCounts={posCounts}
+          sample={sample}
+          articleCount={articleCount}
           settings={{
             ...settings,
             lessons: selectedLessons?.length ? selectedLessons : null,
             topics: selectedTopics?.length ? selectedTopics : null,
+            pos: selectedPos?.length ? selectedPos : null,
           }}
           update={update}
           progress={progress}

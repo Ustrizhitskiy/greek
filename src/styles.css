@@ -153,3 +153,4 @@ button:disabled { opacity: .5; cursor: default; }
 .chip { display: inline-flex; align-items: center; gap: 6px; }
 .chip .count { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); font-size: 11px; font-weight: 700; text-align: center; line-height: 16px; }
 .chip.on .count { background: rgba(251,243,230,.22); color: #FBF3E6; }
+.form-label { font-family: var(--sans); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); vertical-align: 2px; }

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import GreekWord from './GreekWord.jsx';
+import GreekWord, { metaLine } from './GreekWord.jsx';
 
 function QuickChips({ settings, update }) {
   return (
@@ -65,7 +65,9 @@ export default function Study({ initialQueue, byId, settings, update, practice, 
     );
   }
 
-  const greek = (small) => <GreekWord w={w} showArticle={settings.showArticle} showPlural={settings.showPlural} small={small} />;
+  const greek = (small, detailed = false) => (
+    <GreekWord w={w} showArticle={settings.showArticle} showPlural={settings.showPlural} small={small} detailed={detailed} />
+  );
   const russian = (small) => <div className={`ru ${small ? 'small' : ''}`}>{w.ru}</div>;
 
   return (
@@ -84,17 +86,17 @@ export default function Study({ initialQueue, byId, settings, update, practice, 
           <div className="card face front">
             <div className="tag">{grGr ? 'ΕΛΛΗΝΙΚΑ' : 'ПО-РУССКИ'}</div>
             <div className="lesson">Урок {w.lesson}</div>
-            {w.topic && <div className="topic">{w.topic}</div>}
+            {metaLine(w) && <div className="topic">{metaLine(w)}</div>}
             {grGr ? greek(false) : russian(false)}
             <div className="hint">нажмите, чтобы перевернуть</div>
           </div>
           <div className="card face back">
             <div className="tag">{grGr ? 'ПЕРЕВОД' : 'ΕΛΛΗΝΙΚΑ'}</div>
             <div className="lesson">Урок {w.lesson}</div>
-            {w.topic && <div className="topic">{w.topic}</div>}
-            {grGr ? greek(true) : russian(true)}
+            {metaLine(w) && <div className="topic">{metaLine(w)}</div>}
+            {grGr ? greek(true, true) : russian(true)}
             <div className="divider" />
-            {grGr ? russian(false) : greek(false)}
+            {grGr ? russian(false) : greek(false, true)}
           </div>
         </div>
       </div>
