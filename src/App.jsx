@@ -173,6 +173,7 @@ export default function App() {
           lessons={lessons}
           topics={topics}
           topicCounts={topicCounts}
+          topicTotal={posWords.length}
           posList={posList}
           posCounts={posCounts}
           sample={sample}
