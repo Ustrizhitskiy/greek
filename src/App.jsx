@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { parseDictionary, lessonsOf, topicsOf, posOf } from './csv.js';
+import { parseDictionary, lessonsOf, lessonGroups, topicsOf, posOf } from './csv.js';
 import { buildQueue, review, shuffle } from './srs.js';
 import {
   loadSettings, saveSettings, loadProgress, saveProgress, loadImportedDict, saveImportedDict,
@@ -59,6 +59,7 @@ export default function App() {
   }, []);
 
   const lessons = useMemo(() => (allWords ? lessonsOf(allWords) : []), [allWords]);
+  const groups = useMemo(() => (allWords ? lessonGroups(allWords, lessons) : []), [allWords, lessons]);
 
   // Если выбранного урока больше нет в словаре — показываем все
   const selectedLessons = settings.lessons?.filter((l) => lessons.includes(l));
@@ -171,6 +172,7 @@ export default function App() {
         <Home
           words={words}
           lessons={lessons}
+          groups={groups}
           topics={topics}
           topicCounts={topicCounts}
           topicTotal={posWords.length}

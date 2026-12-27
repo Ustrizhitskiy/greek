@@ -12,7 +12,7 @@ function Toggle({ on, onChange, title, example }) {
   );
 }
 
-export default function Home({ words, lessons, topics, topicCounts, topicTotal, posList, posCounts, sample: sampleWord, articleCount, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
+export default function Home({ words, lessons, groups, topics, topicCounts, topicTotal, posList, posCounts, sample: sampleWord, articleCount, settings, update, progress, dueCount, onStart, onQuiz, onMenu }) {
   const learned = words.filter((w) => (progress[w.id]?.box ?? 0) >= LEARNED_BOX).length;
 
   // Мультивыбор: null = «Все»; снятие последнего или выбор всех возвращает «Все»
@@ -46,13 +46,20 @@ export default function Home({ words, lessons, topics, topicCounts, topicTotal, 
         </div>
 
         <section className="panel">
-          <div className="ph">Уроки</div>
+          <div className="ph">{groups.some((g) => g.unit) ? 'Разделы' : 'Уроки'}</div>
+          {groups.map((g) => (
+            <div key={g.unit || '-'} className="unit-group">
+              {g.unit && <div className="unit-label">Ενότητα {g.unit}</div>}
+              <div className="chips">
+                {g.items.map((l) => (
+                  <button key={l.id} className={`chip ${isOn('lessons', l.id) ? 'on' : ''}`} onClick={() => toggle('lessons', lessons, l.id, { topics: null })}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
           <div className="chips">
-            {lessons.map((l) => (
-              <button key={l} className={`chip ${isOn('lessons', l) ? 'on' : ''}`} onClick={() => toggle('lessons', lessons, l, { topics: null })}>
-                Урок {l}
-              </button>
-            ))}
             <button className={`chip ${settings.lessons == null ? 'on' : ''}`} onClick={() => update({ lessons: null, topics: null })}>Все</button>
           </div>
         </section>

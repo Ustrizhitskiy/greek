@@ -85,14 +85,14 @@ export default function Study({ initialQueue, byId, settings, update, practice, 
         <div key={`${w.id}-${pos}`} className={`card3d ${flipped ? 'flipped' : ''}`}>
           <div className="card face front">
             <div className="tag">{grGr ? 'ΕΛΛΗΝΙΚΑ' : 'ПО-РУССКИ'}</div>
-            <div className="lesson">Урок {w.lesson}</div>
+            <div className="lesson">{w.lessonLabel}</div>
             {metaLine(w) && <div className="topic">{metaLine(w)}</div>}
             {grGr ? greek(false) : russian(false)}
             <div className="hint">нажмите, чтобы перевернуть</div>
           </div>
           <div className="card face back">
             <div className="tag">{grGr ? 'ПЕРЕВОД' : 'ΕΛΛΗΝΙΚΑ'}</div>
-            <div className="lesson">Урок {w.lesson}</div>
+            <div className="lesson">{w.lessonLabel}</div>
             {metaLine(w) && <div className="topic">{metaLine(w)}</div>}
             {grGr ? greek(true, true) : russian(true)}
             <div className="divider" />
