@@ -2,7 +2,8 @@
 // - существительное: артикль (цвет по роду) и мн. ч. — по флагам;
 // - глагол: 1-е лицо ед. ч., в подробном виде ещё аорист;
 // - прилагательное: м. р., в подробном виде ещё ж. и ср. р.;
-// - наречие: само слово.
+// - наречие, местоимение, частица: само слово;
+// - фраза: само слово, шрифтом поменьше (фразы длинные).
 // detailed — показываем дополнительные формы (на обороте карточки).
 
 import { VERB_TYPE_LABEL } from './csv.js';
@@ -81,5 +82,5 @@ export default function GreekWord({ w, showArticle, showPlural, small = false, d
   else if (w.pos === 'adj') body = <AdjWord w={w} detailed={detailed} />;
   else if (w.pos === 'noun') body = <NounWord w={w} showArticle={showArticle} showPlural={showPlural} />;
   else body = <div className="word">{w.word}</div>;
-  return <div className={`greek ${small ? 'small' : ''}`}>{body}</div>;
+  return <div className={`greek ${small || w.pos === 'phrase' ? 'small' : ''}`}>{body}</div>;
 }
